@@ -55,12 +55,23 @@
     return `<div class="b-totals">${rows.join("")}</div>`;
   }
 
+  // عروض الأغلفة (مثل الجمعة البيضاء): اسم العرض، «اشترِ X واحصل على Y مجاناً»، وكم قطعة تُجهَّز فعلياً.
+  const arNum = value => String(value).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+  function offerMarkup(item) {
+    const offer = item.offer;
+    if (!offer || typeof offer !== "object") return "";
+    const qty = Math.max(1, Number(item.quantity) || 1), buy = Math.max(0, Number(offer.buy) || 0) * qty, get = Math.max(0, Number(offer.get) || 0) * qty;
+    const part = (n, note) => `${arNum(n)}${note ? ` ${escapeHtml(note)}` : ""}`;
+    const pack = get > 0 ? `<span class="b-offer-pack">يُجهَّز <span class="b-offer-n">${arNum(buy + get)}</span> = ${part(buy, offer.buyNoteAr)} + ${part(get, offer.getNoteAr)} مجاناً</span>` : "";
+    return `<span class="b-offer"><i>${escapeHtml(offer.coverNameAr || "عرض")}</i>${escapeHtml(offer.dealAr || "")}</span>${pack}`;
+  }
+
   function itemRow(item, productImage) {
-    const image = productImage(item.id) || "";
+    const image = productImage(item.id) || item.offer?.image || "";
     const photo = image ? `<img src="${escapeHtml(image)}" alt="" crossorigin="anonymous" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'inv-photo-empty'}))">` : `<span class="inv-photo-empty"></span>`;
     const options = escapeHtml((item.options || []).map(optionSummary).filter(Boolean).join("، "));
     const note = escapeHtml(item.note || "");
-    return `<tr><td class="b-photo">${photo}</td><td class="b-name"><b>${escapeHtml(item.name || item.nameAr || item.id)}</b><small dir="ltr">${escapeHtml(item.nameEn || item.name || item.id)}</small>${options ? `<em>${options}</em>` : ""}</td><td class="b-note">${note ? `<span>${note}</span>` : ""}</td><td class="b-qty"><span>${Number(item.quantity) || 0}</span></td><td class="b-money">${money(item.unitPrice)}</td><td class="b-money b-total">${money(item.total || item.unitPrice * item.quantity)}</td></tr>`;
+    return `<tr><td class="b-photo">${photo}</td><td class="b-name"><b>${escapeHtml(item.name || item.nameAr || item.id)}</b><small dir="ltr">${escapeHtml(item.nameEn || item.name || item.id)}</small>${options ? `<em>${options}</em>` : ""}${offerMarkup(item)}</td><td class="b-note">${note ? `<span>${note}</span>` : ""}</td><td class="b-qty"><span>${Number(item.quantity) || 0}</span></td><td class="b-money">${money(item.unitPrice)}</td><td class="b-money b-total">${money(item.total || item.unitPrice * item.quantity)}</td></tr>`;
   }
 
   // options.productImage(id) يعيد رابط صورة المنتج (https) أو فارغاً.
@@ -132,5 +143,5 @@
     sheet.remove();
   }
 
-  window.OnlineInvoice = { html, pdf, print, imagesReady, discountLabel, money };
+  window.OnlineInvoice = { html, pdf, print, imagesReady, discountLabel, money, offerMarkup };
 })();

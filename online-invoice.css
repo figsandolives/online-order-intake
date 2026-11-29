@@ -45,6 +45,10 @@
 .b-photo img,.b-photo .inv-photo-empty{display:block;width:12.5mm;height:12.5mm;object-fit:cover;border-radius:3mm;background:var(--tint)}
 .b-name b{display:block;font-size:9pt;font-weight:800;line-height:1.35}
 .b-name small{display:block;font-family:Arial,sans-serif;font-size:7.5pt;color:var(--soft);line-height:1.3;text-align:right;unicode-bidi:plaintext}
+.b-offer{display:block;margin-top:1mm;font-size:7.5pt;font-weight:800;color:#b42318;line-height:1.4}
+.b-offer i{display:inline-block;margin-inline-end:1.5mm;padding:0 2mm;font-style:normal;font-size:6.8pt;color:#fff;background:#1d5c40;border-radius:999px}
+.b-offer-pack{display:table;white-space:nowrap;margin-top:.8mm;padding:.3mm 2mm;font-size:7.5pt;font-weight:700;color:#1d5c40;border:1px dashed #1d5c40;border-radius:1.5mm}
+.b-offer-n{font-size:9.5pt;font-weight:900}
 .b-name em{display:inline-block;margin-top:1px;padding:0 2mm;font-style:normal;font-size:7pt;color:var(--green);background:var(--tint);border-radius:999px}
 .b-note span{display:block;padding:1mm 2.5mm;font-size:7.5pt;font-weight:800;line-height:1.45;color:#7a5a17;background:var(--cream);border:1px solid #ecd9ad;border-radius:2mm}
 .b-qty{text-align:center}.b-qty span{display:inline-grid;place-items:center;min-width:8mm;height:7mm;border-radius:2mm;background:var(--green);color:#fff;font-weight:800;font-size:10pt}
