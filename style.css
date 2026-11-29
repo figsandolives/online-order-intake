@@ -58,6 +58,11 @@ button:disabled{cursor:not-allowed;opacity:.6}
 .tab b{min-width:26px;height:26px;padding:0 8px;border-radius:13px;display:inline-grid;place-items:center;font-size:12px;background:#eef0ec;color:var(--ink)}
 .tab.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .tab.active b{background:rgba(255,255,255,.2);color:#fff}
+.order-search{flex:1 1 280px;max-width:460px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:0 12px;color:var(--muted)}
+.order-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.order-search svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.order-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:11px 0;font:inherit;font-size:16px;color:var(--ink,#1d1d1f)}
+.order-search.hidden{display:none}
 .page-size{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
 .page-size select{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px}
 
@@ -143,6 +148,7 @@ dialog::backdrop{background:rgba(20,30,25,.45);backdrop-filter:blur(2px)}
   .bell-button{padding:6px 8px}
   .orders-grid{grid-template-columns:1fr}
   .page-size{display:none}
+  .order-search{flex-basis:100%;max-width:none}
   .dialog-card{padding:22px 16px}
   .order-view-top{flex-direction:column;align-items:stretch;padding-left:0}
 }

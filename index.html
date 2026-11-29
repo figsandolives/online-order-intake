@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261129-bell-left">
+  <link rel="stylesheet" href="style.css?v=20261129-search">
   <link rel="stylesheet" href="online-invoice.css?v=20261124-2">
 </head>
 <body data-catalog="bakery">
@@ -40,6 +40,10 @@
         <button class="tab" role="tab" data-tab="accepted">المقبولة <b id="acceptedCount">0</b></button>
         <button class="tab active" role="tab" data-tab="new">طلبات جديدة <b id="newCount">0</b></button>
       </div>
+      <label class="order-search hidden" id="orderSearchBox">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="orderSearch" placeholder="ابحث برقم الفاتورة أو اسم الزبون أو رقم الهاتف" autocomplete="off" enterkeyhint="search" aria-label="بحث في الطلبات المقبولة">
+      </label>
       <label class="page-size">عرض
         <select id="pageSize"><option value="12">12</option><option value="24">24</option><option value="48">48</option><option value="96">96</option></select>
       </label>
@@ -59,6 +63,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="online-invoice.js?v=20261124-1"></script>
-  <script src="script.js?v=20261129-bell-switch"></script>
+  <script src="script.js?v=20261129-search"></script>
 </body>
 </html>

@@ -28,12 +28,14 @@ async function refreshOrders() {
   const sequence = ++refreshSequence;
   try {
     const query = new URLSearchParams({ view: "paged", catalog: activeCatalog, page: activeTab === "accepted" ? page : 1, pageSize });
+    if (searchQuery) query.set("q", searchQuery);
     const response = await fetch(`${API_BASE}/tracker/orders?${query}`, { headers: { Accept: "application/json" } });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !Array.isArray(data.pending) || !Array.isArray(data.accepted)) throw new Error(data.error || "تعذر قراءة الطلبات");
     if (sequence !== refreshSequence) return;
     orders = [...data.pending, ...data.accepted];
     acceptedTotal = Number(data.acceptedTotal) || 0;
+    matchedTotal = searchQuery && data.matchedTotal != null ? Number(data.matchedTotal) || 0 : acceptedTotal;
     if (activeTab === "accepted") page = data.page;
     setLiveStatus(true);
     render();
@@ -47,6 +49,7 @@ async function refreshOrders() {
     else console.warn("Order refresh failed; keeping the displayed list.", error);
   }
 }
+let searchQuery = "", matchedTotal = 0;
 let orders = [], acceptedTotal = 0, activeTab = "new", activeCatalog = localStorage.getItem("figsOlivesTrackerCatalog") === "restaurant" ? "restaurant" : "bakery", page = 1, pageSize = 12;
 let soundEnabled = localStorage.getItem("figsOlivesOrderBellEnabled") === "1";
 let bellRinging = false;
@@ -118,7 +121,7 @@ function orderCardHtml(order) {
 }
 function render() {
   const listed = filteredOrders(), acceptedView = activeTab === "accepted";
-  const pages = Math.max(1, Math.ceil((acceptedView ? acceptedTotal : listed.length) / pageSize)); page = Math.min(page, pages);
+  const pages = Math.max(1, Math.ceil((acceptedView ? (searchQuery ? matchedTotal : acceptedTotal) : listed.length) / pageSize)); page = Math.min(page, pages);
   const scoped = scopedOrders();
   $("#newCount").textContent = scoped.filter(order => order.status !== "accepted").length; $("#acceptedCount").textContent = acceptedTotal;
   ["bakery", "restaurant"].forEach(catalog => {
@@ -127,9 +130,10 @@ function render() {
   });
   $("#trackerBrand").textContent = activeCatalog === "restaurant" ? "مطعم التين الطبيعي" : "مخبز التين والزيتون";
   const pageOrders = acceptedView ? listed : listed.slice((page - 1) * pageSize, page * pageSize);
-  $("#ordersList").innerHTML = pageOrders.length ? pageOrders.map(orderCardHtml).join("") : (activeTab === "new" ? emptyStateHtml("لا توجد طلبات جديدة", "ستظهر الطلبات هنا فور وصولها") : emptyStateHtml("لا توجد طلبات مقبولة", "الطلبات التي تقبلها تنتقل إلى هنا"));
+  $("#ordersList").innerHTML = pageOrders.length ? pageOrders.map(orderCardHtml).join("") : (activeTab === "new" ? emptyStateHtml("لا توجد طلبات جديدة", "ستظهر الطلبات هنا فور وصولها") : searchQuery ? emptyStateHtml("لا توجد نتائج", `لا يوجد طلب مقبول يطابق «${escapeHtml(searchQuery)}»`) : emptyStateHtml("لا توجد طلبات مقبولة", "الطلبات التي تقبلها تنتقل إلى هنا"));
   $("#pageInfo").textContent = `${page} / ${pages}`; $("#previousPage").disabled = page <= 1; $("#nextPage").disabled = page >= pages;
   $("#pagination").classList.toggle("hidden", pages <= 1);
+  $("#orderSearchBox").classList.toggle("hidden", !acceptedView);
 }
 function setLiveStatus(ok) {
   const time = new Date().toLocaleTimeString("ar-KW", { hour: "numeric", minute: "2-digit" });
@@ -252,3 +256,14 @@ setInterval(refreshOrders, 30000);
 loadProductImages();
 setInterval(loadProductImages, 10 * 60 * 1000);
 setInterval(refreshTimers,1000); selectCatalog(activeCatalog);
+
+// خانة البحث (تظهر فقط في الطلبات المقبولة): رقم فاتورة أو اسم زبون أو رقم هاتف.
+// أي رقم عربي يُكتب يتحول إنجليزي داخل الخانة نفسها، والبحث يتم في السيرفر على كل الطلبات المقبولة.
+const toEnglishDigits = value => String(value).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x06F0);
+let searchTimer = 0;
+$("#orderSearch").addEventListener("input", event => {
+  const input = event.target, converted = toEnglishDigits(input.value);
+  if (converted !== input.value) { const caret = input.selectionStart; input.value = converted; try { input.setSelectionRange(caret, caret); } catch {} }
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { const next = input.value.trim(); if (next === searchQuery) return; searchQuery = next; page = 1; refreshOrders(); }, 300);
+});
