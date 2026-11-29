@@ -36,9 +36,17 @@ button:disabled{cursor:not-allowed;opacity:.6}
 .live-status.offline i{background:var(--late);box-shadow:0 0 0 4px rgba(192,57,43,.15)}
 .live-status.offline{color:var(--late)}
 .live-status.loading i{background:#9aa5a0;box-shadow:0 0 0 4px rgba(154,165,160,.18)}
-.bell-button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:12px;font-size:13px;font-weight:700;color:var(--muted)}
+.bell-button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:7px 10px 7px 16px;border-radius:12px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
 .bell-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bell-button.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bell-button.active{color:#1c7a3a;border-color:#34c759;background:#effaf2}
+.bell-button.blocked{color:#c62828;border-color:#ff3b30;background:#fff0ef;animation:bell-alert 1.2s ease-in-out infinite}
+@keyframes bell-alert{50%{box-shadow:0 0 0 5px rgba(255,59,48,.22)}}
+/* iPhone-style switch: gray = off, green = on */
+.ios-switch{position:relative;display:inline-block;width:46px;height:28px;border-radius:999px;background:#d1d1d6;transition:background .2s;flex:none}
+.ios-switch>i{position:absolute;top:2px;inset-inline-end:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:inset-inline-end .2s}
+.bell-button.active .ios-switch{background:#34c759}
+.bell-button.active .ios-switch>i{inset-inline-end:20px}
+.bell-button.blocked .ios-switch{background:#ff3b30}
 .bell-button.ringing svg{animation:ring 1s ease-in-out infinite;transform-origin:50% 10%}
 @keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
 
@@ -132,6 +140,7 @@ dialog::backdrop{background:rgba(20,30,25,.45);backdrop-filter:blur(2px)}
 @media (max-width:560px){
   .brand small{display:none}
   .bell-button span{display:none}
+  .bell-button{padding:6px 8px}
   .orders-grid{grid-template-columns:1fr}
   .page-size{display:none}
   .dialog-card{padding:22px 16px}

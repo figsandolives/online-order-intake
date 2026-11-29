@@ -183,15 +183,55 @@ async function cancelYarmoukTransfer(orderId, button) {
     orders = orders.map(item => item.orderId === orderId ? { ...item, branchTransfer: null } : item); render();
   } catch (error) { alert(error.message || "تعذر إلغاء التحويل"); button.disabled = false; button.textContent = "إلغاء التحويل"; }
 }
-function updateSoundButton() { const button = $("#enableSoundButton"); button.classList.toggle("active", soundEnabled); button.classList.toggle("ringing", soundEnabled && bellRinging); $("#soundButtonText").textContent = soundEnabled ? "الجرس مفعّل" : "تفعيل الجرس"; }
+// زر الجرس مثل مفتاح الآيفون: أخضر = الصوت شغّال فعلاً، رمادي = مطفي، أحمر = كان مفعّلاً لكن المتصفح فصل الصوت.
+// soundEnabled = اختيار الموظف (محفوظ)، soundUnlocked = هل المتصفح يسمح بالصوت الآن فعلاً.
+let soundUnlocked = false, bellTesting = false, bellCtx = null;
+function bellAudioContext() { try { if (!bellCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return null; bellCtx = new Ctx(); bellCtx.onstatechange = checkSoundHealth; } } catch { return null; } return bellCtx; }
+function updateSoundButton() {
+  const button = $("#enableSoundButton"), on = soundEnabled && soundUnlocked, blocked = soundEnabled && !soundUnlocked;
+  button.classList.toggle("active", on); button.classList.toggle("blocked", blocked); button.classList.toggle("ringing", on && (bellRinging || bellTesting));
+  button.setAttribute("aria-checked", String(on));
+  const label = on ? "الجرس شغّال" : blocked ? "الصوت مفصول – اضغط للتشغيل" : "الجرس مطفي";
+  $("#soundButtonText").textContent = label; button.title = label;
+}
 // The bell only rings for the section (bakery or restaurant) chosen on this device.
 function hasPendingOrders() { return scopedOrders().some(order => order.status !== "accepted"); }
-function stopOrderBell() { const audio = $("#newOrderSound"); bellRinging = false; audio.loop = false; audio.pause(); audio.currentTime = 0; updateSoundButton(); }
-function startOrderBell() { if (!soundEnabled || !hasPendingOrders()) return stopOrderBell(); const audio = $("#newOrderSound"); audio.loop = true; bellRinging = true; if (audio.paused || audio.ended) audio.play().catch(() => { bellRinging = false; updateSoundButton(); }); updateSoundButton(); }
-async function enableOrderBell() { const audio = $("#newOrderSound"); try { audio.volume = 1; audio.loop = true; audio.currentTime = 0; await audio.play(); bellRinging = true; soundEnabled = true; localStorage.setItem("figsOlivesOrderBellEnabled", "1"); updateSoundButton(); if (!hasPendingOrders()) stopOrderBell(); } catch { soundEnabled = false; bellRinging = false; localStorage.removeItem("figsOlivesOrderBellEnabled"); updateSoundButton(); alert("تعذر تشغيل الجرس. تأكد من أن صوت المتصفح غير مكتوم."); } }
+function markSoundBlocked() { soundUnlocked = false; bellRinging = false; updateSoundButton(); }
+function stopOrderBell() { const audio = $("#newOrderSound"); bellRinging = false; if (bellTesting) return updateSoundButton(); audio.loop = false; audio.pause(); audio.currentTime = 0; updateSoundButton(); }
+function startOrderBell() {
+  if (!soundEnabled || !hasPendingOrders()) return stopOrderBell();
+  const audio = $("#newOrderSound"); audio.loop = true; audio.volume = 1; bellRinging = true;
+  if (audio.paused || audio.ended) audio.play().then(() => { soundUnlocked = true; updateSoundButton(); }).catch(markSoundBlocked);
+  updateSoundButton();
+}
+// كل ضغطة لتشغيل الجرس تُسمع صوتاً تجريبياً مرة واحدة، ثم يستمر الرنين فقط إذا فيه طلبات جديدة.
+async function playTestBell() {
+  const audio = $("#newOrderSound"), ctx = bellAudioContext();
+  if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+  audio.volume = 1; audio.loop = false; audio.currentTime = 0; bellTesting = true;
+  await audio.play();
+  soundUnlocked = true; updateSoundButton();
+}
+$("#newOrderSound").addEventListener("ended", () => { if (!bellTesting) return; bellTesting = false; if (soundEnabled && soundUnlocked && hasPendingOrders()) startOrderBell(); else stopOrderBell(); });
+async function toggleOrderBell() {
+  if (soundEnabled && soundUnlocked) { soundEnabled = false; bellTesting = false; localStorage.removeItem("figsOlivesOrderBellEnabled"); stopOrderBell(); return; }
+  try { soundEnabled = true; localStorage.setItem("figsOlivesOrderBellEnabled", "1"); await playTestBell(); }
+  catch { bellTesting = false; markSoundBlocked(); alert("تعذر تشغيل الصوت. تأكد من أن صوت الجهاز والمتصفح غير مكتوم ثم اضغط مرة ثانية."); }
+}
+// فحص دوري صامت: إذا المتصفح أوقف الصوت (بعد تحديث الصفحة أو خمول الجهاز) يتحول الزر للأحمر فوراً.
+function checkSoundHealth() {
+  if (!soundEnabled) return updateSoundButton();
+  if (!$("#newOrderSound").paused) { soundUnlocked = true; return updateSoundButton(); }
+  const ctx = bellAudioContext();
+  if (ctx && ctx.state !== "running") { ctx.resume().catch(() => {}); if (ctx.state !== "running") markSoundBlocked(); else { soundUnlocked = true; updateSoundButton(); } return; }
+  if (ctx) soundUnlocked = true;
+  updateSoundButton();
+}
 function setSound() { if (soundEnabled && hasPendingOrders()) startOrderBell(); else stopOrderBell(); }
-$("#enableSoundButton").onclick = enableOrderBell;
-updateSoundButton();
+$("#enableSoundButton").onclick = toggleOrderBell;
+document.addEventListener("visibilitychange", checkSoundHealth);
+setInterval(checkSoundHealth, 15000);
+checkSoundHealth();
 document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>{activeTab=button.dataset.tab; page=1; document.querySelectorAll("[data-tab]").forEach(tab=>tab.classList.toggle("active",tab===button)); render(); if (activeTab==="accepted") refreshOrders();});
 function selectCatalog(catalog) { activeCatalog = catalog === "restaurant" ? "restaurant" : "bakery"; localStorage.setItem("figsOlivesTrackerCatalog", activeCatalog); page = 1; document.body.dataset.catalog = activeCatalog; document.querySelectorAll(".catalog-switch [data-catalog]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.catalog === activeCatalog))); document.title = `متابعة طلبات الأونلاين | ${activeCatalog === "restaurant" ? "مطعم التين الطبيعي" : "مخبز التين والزيتون"}`; render(); setSound(); refreshOrders(); }
 document.querySelectorAll(".catalog-switch [data-catalog]").forEach(button=>button.onclick=()=>selectCatalog(button.dataset.catalog));
