@@ -30,7 +30,7 @@ button:disabled{cursor:not-allowed;opacity:.6}
 .catalog-switch button[data-catalog="restaurant"][aria-pressed="true"]{color:#86241e}
 .catalog-switch b{min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:inline-grid;place-items:center;font-size:12px;background:#d93a2b;color:#fff}
 
-.topbar-tools{display:flex;align-items:center;gap:12px}
+.topbar-tools{display:flex;align-items:center;gap:12px;margin-inline-start:auto}
 .live-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}
 .live-status i{width:8px;height:8px;border-radius:50%;background:#2fa36b;box-shadow:0 0 0 4px rgba(47,163,107,.15)}
 .live-status.offline i{background:var(--late);box-shadow:0 0 0 4px rgba(192,57,43,.15)}
