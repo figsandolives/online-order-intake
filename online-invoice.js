@@ -78,15 +78,12 @@
     return `<div class="b-totals">${rows.join("")}</div>`;
   }
 
-  // عروض الأغلفة (مثل الجمعة البيضاء): اسم العرض، «اشترِ X واحصل على Y مجاناً»، وكم قطعة تُجهَّز فعلياً.
-  const arNum = value => String(value).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+  // عروض الأغلفة (مثل الجمعة البيضاء): اسم العرض و«اشترِ X واحصل على Y مجاناً».
   function offerMarkup(item) {
     const offer = item.offer;
     if (!offer || typeof offer !== "object") return "";
-    const qty = Math.max(1, Number(item.quantity) || 1), buy = Math.max(0, Number(offer.buy) || 0) * qty, get = Math.max(0, Number(offer.get) || 0) * qty;
-    const part = (n, note) => `${arNum(n)}${note ? ` ${escapeHtml(note)}` : ""}`;
-    const pack = get > 0 ? `<span class="b-offer-pack">يُجهَّز <span class="b-offer-n">${arNum(buy + get)}</span> = ${part(buy, offer.buyNoteAr)} + ${part(get, offer.getNoteAr)} مجاناً</span>` : "";
-    return `<span class="b-offer"><i>${escapeHtml(offer.coverNameAr || "عرض")}</i>${escapeHtml(offer.dealAr || "")}</span>${pack}`;
+    // سطر «يُجهَّز …» انشال بطلب الإدارة: يكفي اسم العرض ووصفه.
+    return `<span class="b-offer"><i>${escapeHtml(offer.coverNameAr || "عرض")}</i>${escapeHtml(offer.dealAr || "")}</span>`;
   }
 
   function itemRow(item, productImage) {
