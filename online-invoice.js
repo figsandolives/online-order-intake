@@ -42,15 +42,38 @@
   // خصم السلة المتروكة ليس كوبوناً: يظهر باسمه «خصم السلة ١٠٪» بدل رمز عشوائي.
   const discountLabel = order => order.coupon?.cartOffer ? escapeHtml(order.coupon.labelAr || "خصم السلة") : `خصم الكوبون ${escapeHtml(order.coupon?.code || "")}`;
 
+  // عروض الأغلفة: الصنف يظهر بسعره قبل العرض، والفرق سطر «خصم <اسم العرض>» تحت الإجمالي (مثل خصم السلة).
+  const round3 = value => Math.round(Number(value || 0) * 1000) / 1000;
+  // عروض الأغلفة: «خصم الجمعة البيضاء»؛ أي منتج ثاني بسعر قبل وبعد من الإدارة: «خصم».
+  const savingLabel = item => item.offer ? `خصم ${String(item.offer.coverNameAr || "العرض").replace(/^عروض\s+/, "")}` : "خصم";
+  function offerUnitBefore(item) {
+    const unit = Number(item.unitPrice) || (Number(item.total) || 0) / (Number(item.quantity) || 1);
+    const before = Number(item.originalUnitPrice) || Number(item.offer?.originalPrice) || 0;
+    return before > unit ? before : unit;
+  }
+  function offerSavings(order) {
+    const groups = new Map();
+    (order.items || []).forEach(item => {
+      const unit = Number(item.unitPrice) || (Number(item.total) || 0) / (Number(item.quantity) || 1);
+      const saving = (offerUnitBefore(item) - unit) * (Number(item.quantity) || 0);
+      if (!(saving > 0)) return;
+      const label = savingLabel(item);
+      groups.set(label, round3((groups.get(label) || 0) + saving));
+    });
+    return [...groups].sort((a, b) => (a[0] === "خصم" || a[0] === "Discount") - (b[0] === "خصم" || b[0] === "Discount")).map(([label, amount]) => ({ label, amount }));
+  }
+
   // نفس ترتيب صفحة الدفع الأخيرة: الإجمالي، الخصم بالأحمر، رسوم التوصيل، ثم الإجمالي النهائي وفوقه المبلغ قبل الخصم مشطوباً.
   function totals(order) {
     const delivery = Number(order.deliveryFee || 0);
     const products = Number.isFinite(Number(order.subtotal)) ? Number(order.subtotal) : Number(order.total || 0) - delivery + Number(order.discount || 0);
     const discount = order.coupon ? Number(order.discount || 0) : 0;
-    const rows = [`<div><span>الإجمالي</span><b>${money(products)}</b></div>`];
+    const savings = offerSavings(order), saved = round3(savings.reduce((sum, entry) => sum + entry.amount, 0));
+    const rows = [`<div><span>الإجمالي</span><b>${money(products + saved)}</b></div>`];
+    savings.forEach(entry => rows.push(`<div class="b-discount"><span><bdi>${escapeHtml(entry.label)}</bdi></span><b>-${money(entry.amount)}</b></div>`));
     if (discount > 0) rows.push(`<div class="b-discount"><span><bdi>${discountLabel(order)}</bdi></span><b>-${money(discount)}</b></div>`);
     if (order.mode !== "pickup" || delivery > 0) rows.push(`<div><span>رسوم التوصيل</span><b>${money(delivery)}</b></div>`);
-    const before = discount > 0 ? `<s class="b-before">${money(products + delivery)}</s>` : "";
+    const before = discount > 0 || saved > 0 ? `<s class="b-before">${money(products + saved + delivery)}</s>` : "";
     rows.push(`<div class="b-grand"><span>الإجمالي النهائي</span><b>${before}<em>${money(order.total)}</em></b></div>`);
     return `<div class="b-totals">${rows.join("")}</div>`;
   }
@@ -71,7 +94,7 @@
     const photo = image ? `<img src="${escapeHtml(image)}" alt="" crossorigin="anonymous" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'inv-photo-empty'}))">` : `<span class="inv-photo-empty"></span>`;
     const options = escapeHtml((item.options || []).map(optionSummary).filter(Boolean).join("، "));
     const note = escapeHtml(item.note || "");
-    return `<tr><td class="b-photo">${photo}</td><td class="b-name"><b>${escapeHtml(item.name || item.nameAr || item.id)}</b><small dir="ltr">${escapeHtml(item.nameEn || item.name || item.id)}</small>${options ? `<em>${options}</em>` : ""}${offerMarkup(item)}</td><td class="b-note">${note ? `<span>${note}</span>` : ""}</td><td class="b-qty"><span>${Number(item.quantity) || 0}</span></td><td class="b-money">${money(item.unitPrice)}</td><td class="b-money b-total">${money(item.total || item.unitPrice * item.quantity)}</td></tr>`;
+    return `<tr><td class="b-photo">${photo}</td><td class="b-name"><b>${escapeHtml(item.name || item.nameAr || item.id)}</b><small dir="ltr">${escapeHtml(item.nameEn || item.name || item.id)}</small>${options ? `<em>${options}</em>` : ""}${offerMarkup(item)}</td><td class="b-note">${note ? `<span>${note}</span>` : ""}</td><td class="b-qty"><span>${Number(item.quantity) || 0}</span></td><td class="b-money">${money(offerUnitBefore(item))}</td><td class="b-money b-total">${money(offerUnitBefore(item) > (Number(item.unitPrice) || 0) ? offerUnitBefore(item) * (Number(item.quantity) || 0) : (item.total || item.unitPrice * item.quantity))}</td></tr>`;
   }
 
   // options.productImage(id) يعيد رابط صورة المنتج (https) أو فارغاً.
@@ -143,5 +166,5 @@
     sheet.remove();
   }
 
-  window.OnlineInvoice = { html, pdf, print, imagesReady, discountLabel, money, offerMarkup };
+  window.OnlineInvoice = { html, pdf, print, imagesReady, discountLabel, money, offerMarkup, offerSavings, offerUnitBefore };
 })();
