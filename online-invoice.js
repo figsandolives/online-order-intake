@@ -142,7 +142,7 @@
     const productImage = options.productImage || (() => "");
     const pickup = order.mode === "pickup";
     const restaurant = isRestaurantOrder(order);
-    const method = ({ knet: "KNET", applepay: "Apple Pay" })[String(order.paymentMethod || "knet").toLowerCase()] || String(order.paymentMethod).toUpperCase();
+    const method = ({ knet: "KNET", applepay: "Apple Pay", cash: "كاش 💵" })[String(order.paymentMethod || "knet").toLowerCase()] || String(order.paymentMethod).toUpperCase();
     const brandAr = restaurant ? "مطعم التين الطبيعي" : "مخبز التين والزيتون";
     const brandEn = restaurant ? "Natural Figs Restaurant" : "Figs &amp; Olives Bakery";
     const place = escapeHtml(pickup ? branchName(order.branchId) : (order.areaName || "—"));
