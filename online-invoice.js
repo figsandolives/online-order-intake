@@ -94,10 +94,10 @@
     const products = Number.isFinite(Number(order.subtotal)) ? Number(order.subtotal) : Number(order.total || 0) - delivery + Number(order.discount || 0);
     const discount = order.coupon ? Number(order.discount || 0) : 0;
     const savings = offerSavings(order), saved = round3(savings.reduce((sum, entry) => sum + entry.amount, 0));
-    // التوصيل المجاني: لا يظهر سطر رسوم التوصيل ولا المبلغ المشطوب، ويظهر «توصيل مجاني» بدل قيمة الخصم.
+    // التوصيل المجاني: لا يظهر سطر رسوم التوصيل ولا المبلغ المشطوب، ويظهر «توصيل مجاني» بقيمة 0.000.
     const freeDelivery = Boolean(order.coupon?.freeDelivery);
     const discountRow = freeDelivery
-      ? `<div class="b-discount"><span><bdi>${discountLabel(order)}</bdi></span><b>مجاناً</b></div>`
+      ? `<div class="b-discount"><span><bdi>${discountLabel(order)}</bdi></span><b>${money(0)}</b></div>`
       : `<div class="b-discount"><span><bdi>${discountLabel(order)}</bdi></span><b>-${money(discount)}</b></div>`;
     const rows = [`<div><span>الإجمالي</span><b>${money(products + saved)}</b></div>`];
     savings.forEach(entry => rows.push(`<div class="b-discount"><span><bdi>${escapeHtml(entry.label)}</bdi></span><b>-${money(entry.amount)}</b></div>`));
