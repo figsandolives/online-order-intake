@@ -70,3 +70,4 @@
 /* الإقرار يلتصق فوق الإجمالي (الإجمالي مثبت أسفل الصفحة). */
 .inv-b .inv-notice+.inv-declaration,.inv-b .b-items+.inv-declaration{margin-top:auto;padding-top:2mm}
 .inv-b .inv-declaration+.b-foot{margin-top:2mm!important}
+.b-totals .b-sub{font-weight:800;color:var(--ink);background:#f6f3ea}.b-totals .b-sub+div{border-top:2px solid var(--line)}

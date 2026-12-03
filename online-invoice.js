@@ -63,6 +63,31 @@
     return [...groups].sort((a, b) => (a[0] === "خصم" || a[0] === "Discount") - (b[0] === "خصم" || b[0] === "Discount")).map(([label, amount]) => ({ label, amount }));
   }
 
+  // الفاتورة فقط (صفحة الدفع كما هي): لو فيها أصناف عرض غلاف (الجمعة البيضاء) تنفصل:
+  // مجموع أصنافه، خصمه، الإجمالي، ثم «مجموع الأصناف الأخرى». null = ما فيها أصناف عرض.
+  function offerSplit(order) {
+    const groups = new Map(), otherSavings = new Map();
+    let otherBefore = 0;
+    (order.items || []).forEach(item => {
+      const qty = Number(item.quantity) || 0;
+      const unit = Number(item.unitPrice) || (Number(item.total) || 0) / (qty || 1);
+      const before = offerUnitBefore(item) * qty;
+      const saving = round3(before - unit * qty);
+      if (item.offer && saving > 0) {
+        const label = savingLabel(item);
+        const group = groups.get(label) || { label, title: `مجموع أصناف ${label.replace(/^خصم\s+/, "")}`, before: 0, saving: 0 };
+        group.before = round3(group.before + before);
+        group.saving = round3(group.saving + saving);
+        groups.set(label, group);
+      } else {
+        otherBefore = round3(otherBefore + before);
+        if (saving > 0) otherSavings.set(savingLabel(item), round3((otherSavings.get(savingLabel(item)) || 0) + saving));
+      }
+    });
+    if (!groups.size) return null;
+    return { groups: [...groups.values()], otherBefore, otherSavings: [...otherSavings].map(([label, amount]) => ({ label, amount })) };
+  }
+
   // نفس ترتيب صفحة الدفع الأخيرة: الإجمالي، الخصم بالأحمر، رسوم التوصيل، ثم الإجمالي النهائي وفوقه المبلغ قبل الخصم مشطوباً.
   function totals(order) {
     const delivery = Number(order.deliveryFee || 0);
@@ -73,6 +98,19 @@
     savings.forEach(entry => rows.push(`<div class="b-discount"><span><bdi>${escapeHtml(entry.label)}</bdi></span><b>-${money(entry.amount)}</b></div>`));
     if (discount > 0) rows.push(`<div class="b-discount"><span><bdi>${discountLabel(order)}</bdi></span><b>-${money(discount)}</b></div>`);
     if (order.mode !== "pickup" || delivery > 0) rows.push(`<div><span>رسوم التوصيل</span><b>${money(delivery)}</b></div>`);
+    const split = offerSplit(order);
+    if (split) {
+      rows.length = 0;
+      split.groups.forEach(group => {
+        rows.push(`<div><span>${escapeHtml(group.title)}</span><b>${money(group.before)}</b></div>`);
+        rows.push(`<div class="b-discount"><span><bdi>${escapeHtml(group.label)}</bdi></span><b>-${money(group.saving)}</b></div>`);
+        rows.push(`<div class="b-sub"><span>الإجمالي</span><b>${money(group.before - group.saving)}</b></div>`);
+      });
+      if (split.otherBefore > 0) rows.push(`<div><span>مجموع الأصناف الأخرى</span><b>${money(split.otherBefore)}</b></div>`);
+      split.otherSavings.forEach(entry => rows.push(`<div class="b-discount"><span><bdi>${escapeHtml(entry.label)}</bdi></span><b>-${money(entry.amount)}</b></div>`));
+      if (discount > 0) rows.push(`<div class="b-discount"><span><bdi>${discountLabel(order)}</bdi></span><b>-${money(discount)}</b></div>`);
+      if (order.mode !== "pickup" || delivery > 0) rows.push(`<div><span>رسوم التوصيل</span><b>${money(delivery)}</b></div>`);
+    }
     const before = discount > 0 || saved > 0 ? `<s class="b-before">${money(products + saved + delivery)}</s>` : "";
     rows.push(`<div class="b-grand"><span>الإجمالي النهائي</span><b>${before}<em>${money(order.total)}</em></b></div>`);
     return `<div class="b-totals">${rows.join("")}</div>`;
