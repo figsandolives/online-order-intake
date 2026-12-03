@@ -71,3 +71,5 @@
 .inv-b .inv-notice+.inv-declaration,.inv-b .b-items+.inv-declaration{margin-top:auto;padding-top:2mm}
 .inv-b .inv-declaration+.b-foot{margin-top:2mm!important}
 .b-totals .b-sub{font-weight:800;color:var(--ink);background:#f6f3ea}.b-totals .b-sub+div{border-top:2px solid var(--line)}
+.b-stamp.b-unpaid{color:#d32f2f;opacity:.9}
+.b-stamp .b-method{font-family:inherit;letter-spacing:0;font-size:8pt}

@@ -162,7 +162,7 @@
       <tbody>${(order.items || []).map(item => itemRow(item, productImage)).join("")}</tbody></table>
     ${preparationNotice(order)}
     ${precautionNotes(order)}
-    <section class="b-foot"><div class="b-stamp"><strong>مدفوع</strong><span>PAID · ${escapeHtml(method)}</span></div>${totals(order)}</section>
+    <section class="b-foot">${String(order.paymentMethod || "").toLowerCase() === "cash" ? `<div class="b-stamp b-unpaid"><strong>غير مدفوع</strong><span class="b-method">طريقة الدفع: كاش</span></div>` : `<div class="b-stamp"><strong>مدفوع</strong><span>PAID · ${escapeHtml(method)}</span></div>`}${totals(order)}</section>
     <footer class="b-contact">حولي، شارع تونس، مجمع علي فهد الخالد، دور الميزانين · <span dir="ltr">66906605 · 22085888</span></footer>
   </article></td></tr></tbody></table>`;
   }
