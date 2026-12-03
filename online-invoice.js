@@ -94,10 +94,15 @@
     const products = Number.isFinite(Number(order.subtotal)) ? Number(order.subtotal) : Number(order.total || 0) - delivery + Number(order.discount || 0);
     const discount = order.coupon ? Number(order.discount || 0) : 0;
     const savings = offerSavings(order), saved = round3(savings.reduce((sum, entry) => sum + entry.amount, 0));
+    // التوصيل المجاني: لا يظهر سطر رسوم التوصيل ولا المبلغ المشطوب، ويظهر «توصيل مجاني» بدل قيمة الخصم.
+    const freeDelivery = Boolean(order.coupon?.freeDelivery);
+    const discountRow = freeDelivery
+      ? `<div class="b-discount"><span><bdi>${discountLabel(order)}</bdi></span><b>مجاناً</b></div>`
+      : `<div class="b-discount"><span><bdi>${discountLabel(order)}</bdi></span><b>-${money(discount)}</b></div>`;
     const rows = [`<div><span>الإجمالي</span><b>${money(products + saved)}</b></div>`];
     savings.forEach(entry => rows.push(`<div class="b-discount"><span><bdi>${escapeHtml(entry.label)}</bdi></span><b>-${money(entry.amount)}</b></div>`));
-    if (discount > 0) rows.push(`<div class="b-discount"><span><bdi>${discountLabel(order)}</bdi></span><b>-${money(discount)}</b></div>`);
-    if (order.mode !== "pickup" || delivery > 0) rows.push(`<div><span>رسوم التوصيل</span><b>${money(delivery)}</b></div>`);
+    if (discount > 0) rows.push(discountRow);
+    if (!freeDelivery && (order.mode !== "pickup" || delivery > 0)) rows.push(`<div><span>رسوم التوصيل</span><b>${money(delivery)}</b></div>`);
     const split = offerSplit(order);
     if (split) {
       rows.length = 0;
@@ -108,10 +113,10 @@
       });
       if (split.otherBefore > 0) rows.push(`<div><span>مجموع الأصناف الأخرى</span><b>${money(split.otherBefore)}</b></div>`);
       split.otherSavings.forEach(entry => rows.push(`<div class="b-discount"><span><bdi>${escapeHtml(entry.label)}</bdi></span><b>-${money(entry.amount)}</b></div>`));
-      if (discount > 0) rows.push(`<div class="b-discount"><span><bdi>${discountLabel(order)}</bdi></span><b>-${money(discount)}</b></div>`);
-      if (order.mode !== "pickup" || delivery > 0) rows.push(`<div><span>رسوم التوصيل</span><b>${money(delivery)}</b></div>`);
+      if (discount > 0) rows.push(discountRow);
+      if (!freeDelivery && (order.mode !== "pickup" || delivery > 0)) rows.push(`<div><span>رسوم التوصيل</span><b>${money(delivery)}</b></div>`);
     }
-    const before = discount > 0 || saved > 0 ? `<s class="b-before">${money(products + saved + delivery)}</s>` : "";
+    const before = (discount > 0 && !freeDelivery) || saved > 0 ? `<s class="b-before">${money(products + saved + delivery)}</s>` : "";
     rows.push(`<div class="b-grand"><span>الإجمالي النهائي</span><b>${before}<em>${money(order.total)}</em></b></div>`);
     return `<div class="b-totals">${rows.join("")}</div>`;
   }
